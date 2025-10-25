@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Token</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background-color: #f4f4f4;
+    }
+    .section {
+      background-color: white;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h2, h3 {
+      color: #333;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      box-sizing: border-box;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    button {
+      padding: 10px 20px;
+      margin-top: 10px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    #cancel-btn {
+      background-color: #dc3545;
+    }
+    #cancel-btn:hover {
+      background-color: #c82333;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    table, th, td {
+      border: 1px solid #ddd;
+    }
+    th, td {
+      padding: 10px;
+      text-align: left;
+    }
+    th {
+      background-color: #ff6b35;
+      color: white;
+    }
+    .expired { color: red; font-weight: bold; }
+    .ready { color: green; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <div class="section" id="details-section">
+    <h2>Enter Your Details</h2>
+    <label for="customer-name">Name:</label>
+    <input type="text" id="customer-name" placeholder="Enter your name" required>
+    <label for="registration-number">Registration Number:</label>
+    <input type="text" id="registration-number" placeholder="Enter your registration number" required>
+    <button id="submit-details">Generate Token</button>
+  </div>
+
+  <div class="section" id="token-section" style="display:none;">
+    <h2 id="token-id">Order Token: 01</h2>  <!-- Token on top -->
+    <p><strong>Name:</strong> <span id="display-name"></span></p>
+    <p><strong>Registration Number:</strong> <span id="display-reg"></span></p>
+    <p><strong>Canteen:</strong> <span id="canteen-name">Main Canteen</span></p>
+
+    <div>
+      <h3>Ordered Items:</h3>
+      <table id="order-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <p><strong>Total Paid:</strong> ₹<span id="total-paid">0</span></p>
+
+    <div>
+      <h3>Time Left: <span id="timer">15:00</span></h3>
+      <h3>Status: <span id="status">Preparing</span></h3>
+    </div>
+
+    <button id="cancel-btn">Cancel Order</button>
+    <button onclick="window.location.href='myorders.html'">Back to My Orders</button>
+  </div>
+
+  <script>
+    // Retrieve data
+    let cart = JSON.parse(localStorage.getItem('lastOrder')) || [];  // Ordered items from checkout
+    let selectedCanteen = localStorage.getItem('selectedCanteen') || 'Main Canteen';
+    let tokenId = localStorage.getItem('tokenId') || 'Token 1';  // From checkout
+    let tokenTimestamp = parseInt(localStorage.getItem('tokenTimestamp')) || Date.now();
+
+    const detailsSection = document.getElementById('details-section');
+    const tokenSection = document.getElementById('token-section');
+    const submitBtn = document.getElementById('submit-details');
+
+    // Auto-fill if details were entered before
+    const storedName = localStorage.getItem('customerName');
+    const storedReg = localStorage.getItem('registrationNumber');
+    if (storedName) document.getElementById('customer-name').value = storedName;
+    if (storedReg) document.getElementById('registration-number').value = storedReg;
+
+    submitBtn.addEventListener('click', () => {
+      const name = document.getElementById('customer-name').value.trim();
+      const reg = document.getElementById('registration-number').value.trim();
+
+      if (!name || !reg) {
+        alert("Please enter your name and registration number.");
+        return;
+      }
+
+      // Save details
+      localStorage.setItem('customerName', name);
+      localStorage.setItem('registrationNumber', reg);
+
+      // Generate token if not already set
+      if (!localStorage.getItem('tokenId')) {
+        tokenId = "T" + Math.floor(Math.random() * 10000);
+        localStorage.setItem('tokenId', tokenId);
+        localStorage.setItem('tokenTimestamp', Date.now());
+      }
+
+      showToken(name, reg);
+    });
+
+    function showToken(name, reg) {
+      detailsSection.style.display = 'none';
+      tokenSection.style.display = 'block';
+
+      document.getElementById('token-id').textContent = `Order Token: ${tokenId}`;
+      document.getElementById('display-name').textContent = name;
+      document.getElementById('display-reg').textContent = reg;
+      document.getElementById('canteen-name').textContent = selectedCanteen;
+
+      // Display ordered items from cart (lastOrder)
+      const tbody = document.querySelector('#order-table tbody');
+      tbody.innerHTML = '';
+      let total = 0;
+      cart.forEach(item => {
+        const row = document.createElement('tr');
+        const itemTotal = item.price * item.quantity;
+        total += itemTotal;
+        row.innerHTML = `
+          <td>${item.name}</td>
+          <td>${item.quantity}</td>
+          <td>₹${item.price}</td>
+          <td>₹${itemTotal}</td>
+        `;
+        tbody.appendChild(row);
+      });
+      document.getElementById('total-paid').textContent = total;
+
+      // Countdown from tokenTimestamp
+      let timeLeft = 900 - Math.floor((Date.now() - tokenTimestamp) / 1000);  // Adjust for elapsed time
+      if (timeLeft < 0) timeLeft = 0;
+      const timerElement = document.getElementById('timer');
+      const statusElement = document.getElementById('status');
+      const cancelBtn = document.getElementById('cancel-btn');
+
+      const countdown = setInterval(() => {
+        let minutes = Math.floor(timeLeft / 60);
+        let seconds = timeLeft % 60;
+        timerElement.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+
+        if (timeLeft === 450) {  // Halfway, ready
+          statusElement.textContent = "Ready";
+          statusElement.style.color = "green";
+          alert("✅ Your order is ready for pickup!");
+        }
+
+        if (timeLeft <= 0) {
+          clearInterval(countdown);
+          statusElement.textContent = "Expired";
+          statusElement.style.color = "red";
+          cancelBtn.disabled = true;
+        }
+        timeLeft--;
+      }, 1000);
+
+      cancelBtn.addEventListener('click', () => {
+        if (confirm("Are you sure you want to cancel this order?")) {
+          clearInterval(countdown);
+          statusElement.textContent = "Cancelled";
+          statusElement.style.color = "gray";
+          timerElement.textContent = "00:00";
+          cancelBtn.disabled = true;
+        }
+      });
+    }
+  </script>
+</body>
+</html>

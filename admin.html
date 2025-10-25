@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Orders Dashboard</title>
+<style>
+body {font-family: Arial; margin: 20px; background:#f4f4f4;}
+h2 {margin-bottom:20px; color:#333;}
+table {width:100%; border-collapse:collapse; background:#fff; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+th, td {padding:12px; border:1px solid #ddd; text-align:left;}
+th {background:#ff6b35; color:#fff;}
+.expired {color:red; font-weight:bold;}
+.ready {color:green; font-weight:bold;}
+.preparing {color:orange; font-weight:bold;}
+</style>
+</head>
+<body>
+
+<h2>All Orders Dashboard</h2>
+<table id="orders-table">
+<thead>
+<tr>
+<th>Token ID</th>
+<th>Student Name</th>
+<th>Reg No.</th>
+<th>Ordered Items</th>
+<th>Total Paid</th>
+<th>Time Left</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<script>
+function updateOrders(){
+  let orders = JSON.parse(localStorage.getItem('allOrders')) || [];
+  const tbody = document.querySelector('#orders-table tbody');
+  tbody.innerHTML = '';
+
+  if(orders.length===0){
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No orders placed yet.</td></tr>';
+    return;
+  }
+
+  orders.forEach(order=>{
+    let elapsed = Math.floor((Date.now()-order.timestamp)/1000);
+    let timeLeft = Math.max(600-elapsed,0);
+    let minutes = Math.floor(timeLeft/60);
+    let seconds = timeLeft%60;
+
+    if(timeLeft<=0) order.status='Expired';
+    else if(timeLeft<=300 && order.status==='Preparing') order.status='Ready';
+
+    let itemsStr = order.items.map(i=>`${i.name} x${i.quantity}`).join(", ");
+    let statusClass = order.status.toLowerCase();
+
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${order.tokenId}</td>
+      <td>${order.studentName}</td>
+      <td>${order.registrationNumber}</td>
+      <td>${itemsStr}</td>
+      <td>₹${order.total}</td>
+      <td>${minutes}:${seconds<10?'0':''}${seconds}</td>
+      <td class="${statusClass}">${order.status}</td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+setInterval(updateOrders,1000);
+updateOrders();
+</script>
+
+</body>
+</html>

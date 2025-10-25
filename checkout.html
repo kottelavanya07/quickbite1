@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickBite - Checkout</title>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background-color: #f9f9f9; color: #333; }
+    header { background-color: #ff6b35; color: white; padding: 10px 20px; position: fixed; width: 100%; top: 0; z-index: 100; }
+    nav.container { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: auto; }
+    .logo { font-weight: bold; font-size: 22px; text-align: center; flex: 1; }
+    nav ul { list-style: none; display: flex; }
+    nav ul li { margin-left: 20px; }
+    nav ul li a { color: white; text-decoration: none; font-weight: bold; }
+    .cart-icon { position: relative; cursor: pointer; }
+    .cart-count { position: absolute; top: -8px; right: -10px; background-color: #e55a2b; border-radius: 50%; color: white; font-size: 12px; padding: 2px 6px; }
+
+    .checkout-section { max-width: 1200px; margin: auto; padding: 80px 20px 20px; }
+    .cart-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; background: white; box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; }
+    .cart-table th, .cart-table td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }
+    .cart-table th { background-color: #ff6b35; color: white; }
+    .quantity-controls { display: flex; align-items: center; gap: 10px; }
+    .quantity-controls button { background-color: #ff6b35; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+    .quantity-controls button:hover { background-color: #e55a2b; }
+    .remove-btn { background-color: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+    .remove-btn:hover { background-color: #c82333; }
+    .total-section { text-align: right; margin-bottom: 20px; font-size: 18px; font-weight: bold; }
+    .btn { background-color: #ff6b35; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; transition: 0.3s; }
+    .btn:hover { background-color: #e55a2b; }
+    .back-btn { background-color: #6c757d; margin-right: 10px; }
+    .back-btn:hover { background-color: #5a6268; }
+    .empty-cart { text-align: center; padding: 50px; color: #777; }
+  </style>
+</head>
+<body>
+
+<header>
+  <nav class="container">
+    <div class="logo">QuickBite 🍔</div>
+    <ul>
+      <li><a href="menu.html">Menu</a></li>
+      <li><a href="token.html">Token</a></li>
+      <li><a href="myorders.html">My Orders</a></li>
+      <li><a href="checkout.html" class="cart-icon">Cart <span id="cart-count" class="cart-count">0</span></a></li>
+    </ul>
+  </nav>
+</header>
+
+<section class="checkout-section">
+  <h2>Checkout</h2>
+  <div id="cart-content"></div>
+  <div class="total-section">
+    <p>Total: ₹<span id="total-amount">0</span></p>
+  </div>
+  <button class="btn back-btn" onclick="window.location.href='menu.html'">Back to Menu</button>
+  <button class="btn" id="pay-now-btn" onclick="payNow()">Pay Now</button>
+</section>
+
+<script>
+let cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+function loadCart() {
+  const cartContent = document.getElementById('cart-content');
+  const totalAmount = document.getElementById('total-amount');
+  const payNowBtn = document.getElementById('pay-now-btn');
+
+  if (cart.length === 0) {
+    cartContent.innerHTML = '<div class="empty-cart"><p>Your cart is empty. <a href="menu.html">Go back to menu</a> to add items.</p></div>';
+    totalAmount.textContent = '0';
+    payNowBtn.style.display = 'none';
+    return;
+  }
+
+  let tableHTML = `
+    <table class="cart-table">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Quantity</th>
+          <th>Price</th>
+          <th>Total</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+
+  let total = 0;
+  cart.forEach((item, index) => {
+    const itemTotal = item.price * item.quantity;
+    total += itemTotal;
+    tableHTML += `
+      <tr>
+        <td>${item.name}</td>
+        <td>
+          <div class="quantity-controls">
+            <button onclick="changeQuantity(${index}, -1)">-</button>
+            <span>${item.quantity}</span>
+            <button onclick="changeQuantity(${index}, 1)">+</button>
+          </div>
+        </td>
+        <td>₹${item.price}</td>
+        <td>₹${itemTotal}</td>
+        <td><button class="remove-btn" onclick="removeItem(${index})">Remove</button></td>
+      </tr>
+    `;
+  });
+
+  tableHTML += '</tbody></table>';
+  cartContent.innerHTML = tableHTML;
+  totalAmount.textContent = total;
+  payNowBtn.style.display = 'inline-block';
+  updateCartCount();
+}
+
+function changeQuantity(index, delta) {
+  cart[index].quantity += delta;
+  if (cart[index].quantity <= 0) cart.splice(index, 1);
+  localStorage.setItem('cart', JSON.stringify(cart));
+  loadCart();
+}
+
+function removeItem(index) {
+  cart.splice(index, 1);
+  localStorage.setItem('cart', JSON.stringify(cart));
+  loadCart();
+}
+
+function updateCartCount() {
+  const total = cart.reduce((sum, i) => sum + i.quantity, 0);
+  document.getElementById('cart-count').textContent = total;
+}
+
+function payNow() {
+  const totalAmount = cart.reduce((sum, i) => sum + i.price * i.quantity, 0) * 100; // paise
+
+  const options = {
+    key: "rzp_test_RWwlGYrTFUVl7h",
+    amount: totalAmount,
+    currency: "INR",
+    name: "QuickBite",
+    description: "Order Payment",
+    handler: function (response) {
+      alert("✅ Payment Successful! Payment ID: " + response.razorpay_payment_id);
+
+      // Save in student's orders
+      let orders = JSON.parse(localStorage.getItem('orders')) || [];
+      const newOrder = {
+        id: Date.now(),
+        date: new Date().toLocaleString(),
+        items: cart,
+        total: cart.reduce((sum, i) => sum + i.price * i.quantity, 0),
+        status: 'Pending'
+      };
+      orders.push(newOrder);
+      localStorage.setItem('orders', JSON.stringify(orders));
+
+      // Generate token info
+      const tokenId = "T" + Math.floor(1000 + Math.random() * 9000); // Txxxx format
+      localStorage.setItem('tokenId', tokenId);
+      localStorage.setItem('tokenTimestamp', Date.now().toString());
+
+      // Add to admin's activeOrders (live tracking)
+      const adminOrder = {
+        tokenId: tokenId,
+        timestamp: Date.now(),
+        items: cart,
+        total: newOrder.total,
+        status: 'Preparing'
+      };
+      let activeOrders = JSON.parse(localStorage.getItem('activeOrders')) || [];
+      activeOrders.push(adminOrder);
+      localStorage.setItem('activeOrders', JSON.stringify(activeOrders));
+
+      // Trigger notification for admin dashboard if open
+      localStorage.setItem('newOrder', JSON.stringify(adminOrder));
+
+      // Clear cart
+      localStorage.removeItem('cart');
+
+      // Redirect to token page
+      window.location.href = 'token.html';
+    },
+    prefill: { name: "Customer", email: "customer@example.com" },
+    theme: { color: "#ff6b35" },
+  };
+
+  const rzp = new Razorpay(options);
+  rzp.open();
+}
+
+loadCart();
+</script>
+</body>
+</html>

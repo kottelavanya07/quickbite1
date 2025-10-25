@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Signup</title>
+</head>
+<body>
+    <h2>Signup</h2>
+    <form id="signup-form">
+        <input type="text" id="signup-name" placeholder="Name" required><br>
+        <input type="email" id="signup-email" placeholder="Email" required><br>
+        <input type="password" id="signup-password" placeholder="Password" required><br>
+        <label>
+            <input type="radio" name="role" value="student" checked> Student
+        </label>
+        <label>
+            <input type="radio" name="role" value="canteen manager"> Canteen Manager
+        </label><br>
+        <button type="submit">Signup</button>
+    </form>
+
+    <script>
+        const form = document.getElementById('signup-form');
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            let name = document.getElementById('signup-name').value.trim();
+            let email = document.getElementById('signup-email').value.trim();
+            let password = document.getElementById('signup-password').value.trim();
+            let role = document.querySelector('input[name="role"]:checked').value;
+
+            let users = JSON.parse(localStorage.getItem('users')) || [];
+            if(users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+                alert("Email already registered!");
+                return;
+            }
+
+            users.push({ name, email, password, role });
+            localStorage.setItem('users', JSON.stringify(users));
+            alert("Signup successful! Please login.");
+            window.location.href = 'login.html';
+        });
+    </script>
+</body>
+</html>

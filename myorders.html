@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuickBite - My Orders</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: Arial, sans-serif; background-color: #f9f9f9; color: #333; }
+header {
+  background-color: #ff6b35;
+  color: white;
+  padding: 10px 20px;
+  position: fixed;
+  width: 100%;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+.token-link { 
+  color: white; 
+  font-weight: bold; 
+  text-decoration: none; 
+  cursor: pointer; 
+  display: flex; 
+  align-items: center; 
+  font-size: 16px; 
+  margin-right: 20px; 
+}
+.token-link span { margin-left: 5px; }
+.logo { font-weight: bold; font-size: 20px; text-align: center; position: absolute; left: 50%; transform: translateX(-50%); }
+.orders-section { margin: 100px auto 20px; max-width: 800px; padding: 0 20px; }
+.orders-section h2 { margin-bottom: 10px; color: #ff6b35; border-bottom: none; padding-bottom: 0; }
+.order-item { background: white; padding: 15px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+.order-item h3 { margin-bottom: 5px; color: #ff6b35; }
+.order-item p { margin-bottom: 5px; }
+.no-orders { text-align: center; color: #777; margin-top: 20px; }
+.fixed-cart {
+  position: fixed; bottom: 20px; right: 20px;
+  background-color: #ff6b35; color: white;
+  padding: 15px; border-radius: 50%;
+  cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  font-size: 18px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="token-link" href="token.html">🔖 Token</a>
+  <div class="logo">My Orders 🧾</div>
+</header>
+
+<section class="orders-section" id="orders-section">
+  <h2>Active Orders</h2>
+  <div id="active-orders"></div>
+
+  <h2>Past Orders</h2>
+  <div id="past-orders"></div>
+</section>
+
+<div class="fixed-cart" onclick="window.location.href='checkout.html'">
+  🛒 <span id="fixed-cart-count">0</span>
+</div>
+
+<script>
+function loadOrders() {
+  let cart = JSON.parse(localStorage.getItem('cart')) || [];
+  let orders = JSON.parse(localStorage.getItem('orders')) || [];
+
+  const activeContainer = document.getElementById('active-orders');
+  const pastContainer = document.getElementById('past-orders');
+  activeContainer.innerHTML = '';
+  pastContainer.innerHTML = '';
+
+  // Active orders = anything not "delivered" (case-insensitive)
+  const activeOrders = orders.filter(order => order.status && order.status.toLowerCase() !== 'delivered');
+  const pastOrders = orders.filter(order => order.status && order.status.toLowerCase() === 'delivered');
+
+  if (activeOrders.length === 0) {
+    activeContainer.innerHTML = '<p class="no-orders">No active orders.</p>';
+  } else {
+    activeOrders.forEach(order => {
+      const div = document.createElement('div');
+      div.className = 'order-item';
+      div.innerHTML = `
+        <h3>Order #${order.id}</h3>
+        <p><strong>Date:</strong> ${order.date}</p>
+        <p><strong>Items:</strong> ${order.items.map(i=>`${i.name} x${i.quantity}`).join(', ')}</p>
+        <p><strong>Total:</strong> ₹${order.total}</p>
+        <p><strong>Status:</strong> ${order.status}</p>
+      `;
+      activeContainer.appendChild(div);
+    });
+  }
+
+  if (pastOrders.length === 0) {
+    pastContainer.innerHTML = '<p class="no-orders">No past orders.</p>';
+  } else {
+    pastOrders.forEach(order => {
+      const div = document.createElement('div');
+      div.className = 'order-item';
+      div.innerHTML = `
+        <h3>Order #${order.id}</h3>
+        <p><strong>Date:</strong> ${order.date}</p>
+        <p><strong>Items:</strong> ${order.items.map(i=>`${i.name} x${i.quantity}`).join(', ')}</p>
+        <p><strong>Total:</strong> ₹${order.total}</p>
+        <p><strong>Status:</strong> ${order.status}</p>
+      `;
+      pastContainer.appendChild(div);
+    });
+  }
+
+  // Update cart
+  const total = cart.reduce((sum,i)=>sum+i.quantity,0);
+  document.getElementById('fixed-cart-count').textContent = total;
+}
+
+// Load orders initially
+loadOrders();
+
+// Optional: refresh orders every 2 seconds (in case new orders added in other pages)
+setInterval(loadOrders, 2000);
+</script>
+
+</body>
+</html>

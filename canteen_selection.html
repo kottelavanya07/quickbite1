@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Select Canteen</title>
+</head>
+<body>
+  <h2>Select Your Canteen</h2>
+  <button onclick="selectCanteen('canteen1')">Canteen 1</button>
+  <button onclick="selectCanteen('canteen2')">Canteen 2</button>
+  <button onclick="selectCanteen('canteen3')">Canteen 3</button>
+  <button onclick="selectCanteen('canteen4')">Canteen 4</button>
+  <button onclick="selectCanteen('canteen5')">Canteen 5</button>
+  <button onclick="selectCanteen('canteen6')">Canteen 6</button>
+
+  <script>
+    function selectCanteen(canteen) {
+      localStorage.setItem('selectedCanteen', canteen);
+      window.location.href = 'menu.html';
+    }
+  </script>
+</body>
+</html>
